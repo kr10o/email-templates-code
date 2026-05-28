@@ -1,0 +1,236 @@
+<body class="bg-background text-foreground min-h-screen selection:bg-primary selection:text-primary-foreground">
+    <div class="glow-bg"></div>
+
+    <div id="app" v-cloak class="flex flex-col min-h-screen">
+        
+        <!-- Navigation -->
+        <header class="sticky top-0 z-40 w-full border-b border-border/40 bg-background/80 backdrop-blur-md">
+            <div class="container mx-auto px-4 h-16 flex items-center justify-between">
+                <div class="flex items-center gap-2 cursor-pointer" @click="backToList">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+                    <span class="font-bold text-lg tracking-tight">EmailVault</span>
+                </div>
+                
+                <div class="flex-1 max-w-md mx-8" v-show="view === 'grid'">
+                    <div class="relative group">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground group-focus-within:text-primary transition-colors"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+                        <input 
+                            v-model="searchQuery" 
+                            type="text" 
+                            placeholder="Search templates or tags..." 
+                            class="w-full bg-secondary/50 border border-border rounded-full pl-10 pr-4 py-2 text-sm focus:outline-none focus:ring-1 focus:ring-ring focus:border-ring transition-all placeholder:text-muted-foreground"
+                            aria-label="Search email templates"
+                        >
+                    </div>
+                </div>
+                
+                <nav class="flex items-center gap-4 text-sm font-medium text-muted-foreground hidden md:flex">
+                    <a href="#" class="hover:text-primary transition-colors">Documentation</a>
+                    <a href="#" class="hover:text-primary transition-colors">GitHub</a>
+                </nav>
+            </div>
+        </header>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 container mx-auto px-4 py-8">
+            
+            <!-- Grid View -->
+            <section v-if="view === 'grid'" aria-label="Template Repository">
+                
+                <!-- Hero Section -->
+                <div class="relative py-20 lg:py-32 flex flex-col items-center justify-center text-center overflow-hidden mb-12">
+                    <!-- Centralized Radial Glow -->
+                    <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] md:w-[800px] h-[300px] md:h-[400px] bg-primary/10 blur-[100px] md:blur-[120px] rounded-full pointer-events-none"></div>
+
+                    <!-- Top Badge -->
+                    <div class="relative z-10 inline-flex items-center gap-2 px-4 py-1.5 rounded-full border border-border/60 bg-secondary/30 text-sm text-muted-foreground mb-8 backdrop-blur-md shadow-sm">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-yellow-500"><path d="M12 2v20"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+                        <span>100% Client Tested & Responsive</span>
+                    </div>
+
+                    <!-- Headline -->
+                    <h1 class="relative z-10 text-5xl md:text-7xl font-extrabold tracking-tight mb-6 text-transparent bg-clip-text bg-gradient-to-b from-foreground to-foreground/60 max-w-4xl">
+                        Beautiful emails,<br>ready to send.
+                    </h1>
+
+                    <!-- Subheadline -->
+                    <p class="relative z-10 text-lg md:text-xl text-muted-foreground max-w-2xl mb-10 leading-relaxed">
+                        A curated repository of modern, copy-and-paste email templates optimized for all major clients. Say goodbye to broken layouts and coding headaches.
+                    </p>
+
+                    <!-- Buttons -->
+                    <div class="relative z-10 flex flex-col sm:flex-row gap-4 w-full sm:w-auto">
+                        <button @click="scrollToTemplates" class="px-8 py-3.5 rounded-full bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-all hover:scale-105 shadow-[0_0_30px_rgba(255,255,255,0.15)] flex items-center justify-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg>
+                            Browse Templates
+                        </button>
+                        <button @click="scrollToCustom" class="px-8 py-3.5 rounded-full border border-border bg-background/50 hover:bg-secondary text-foreground font-medium transition-all backdrop-blur-sm flex items-center justify-center gap-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22h6a2 2 0 0 0 2-2V7l-5-5H6a2 2 0 0 0-2 2v10"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/><path d="M10.4 12.6a2 2 0 1 1 3 3L8 21l-4 1 1-4Z"/></svg>
+                            Order Custom
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filters & Search Toolbar -->
+                <div id="templates-grid" class="mb-8 flex flex-col md:flex-row justify-between items-center gap-6 border-t border-border/50 pt-10 scroll-mt-24">
+                    <h2 class="text-2xl font-bold tracking-tight">Template Library</h2>
+                    <div class="flex gap-2 flex-wrap justify-center">
+                        <button v-for="cat in categories" :key="cat" @click="filterCategory(cat)"
+                            :class="['px-4 py-1.5 text-sm rounded-full border transition-all duration-300', 
+                                     activeCategory === cat ? 'bg-primary text-primary-foreground border-primary shadow-md' : 'bg-transparent border-border/60 text-muted-foreground hover:border-primary/50 hover:text-foreground']">
+                            {{ cat }}
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Loading State for Repo Scan -->
+                <div v-if="isLoadingRepo" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div v-for="i in 3" :key="i" class="glass-panel rounded-xl h-48 animate-pulse flex flex-col p-6">
+                        <div class="w-24 h-6 bg-secondary/50 rounded-md mb-4"></div>
+                        <div class="w-3/4 h-8 bg-secondary/50 rounded-md mb-2"></div>
+                        <div class="w-full h-4 bg-secondary/50 rounded-md mb-2"></div>
+                        <div class="w-2/3 h-4 bg-secondary/50 rounded-md mt-auto"></div>
+                    </div>
+                </div>
+
+                <!-- Error State -->
+                <div v-else-if="repoError" class="flex flex-col items-center justify-center py-20 text-center border border-destructive/20 bg-destructive/5 rounded-xl">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-destructive mb-4"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                    <h3 class="text-xl font-semibold mb-2 text-destructive">Failed to load repository</h3>
+                    <p class="text-muted-foreground">{{ repoError }}</p>
+                </div>
+
+                <!-- Empty State -->
+                <div v-else-if="filteredTemplates.length === 0" class="flex flex-col items-center justify-center py-20 text-center">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" class="text-muted-foreground mb-4 opacity-50"><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/><line x1="2" x2="22" y1="12" y2="12"/></svg>
+                    <h3 class="text-xl font-semibold mb-2">No templates found</h3>
+                    <p class="text-muted-foreground">Try adjusting your search query or upload .html files to your GitHub repository.</p>
+                </div>
+
+                <div v-else class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Template Card -->
+                    <article v-for="template in filteredTemplates" :key="template.id" 
+                        class="glass-panel rounded-xl overflow-hidden group cursor-pointer hover:border-primary/50 transition-all duration-300 flex flex-col"
+                        @click="selectTemplate(template)"
+                        tabindex="0"
+                        @keyup.enter="selectTemplate(template)"
+                        :aria-label="`Open ${template.title} template`"
+                    >
+                        <div class="p-6 flex-1">
+                            <div class="flex justify-between items-start mb-4">
+                                <span class="px-2.5 py-0.5 rounded-md text-xs font-semibold bg-secondary text-secondary-foreground">
+                                    {{ template.category }}
+                                </span>
+                            </div>
+                            <h2 class="text-xl font-semibold mb-2 group-hover:text-primary transition-colors">{{ template.title }}</h2>
+                            <p class="text-muted-foreground text-sm line-clamp-2 mb-4">{{ template.description }}</p>
+                            
+                            <div class="flex flex-wrap gap-2 mt-auto">
+                                <span v-for="tag in template.tags" :key="tag" class="text-xs text-muted-foreground flex items-center before:content-['#'] before:mr-0.5">
+                                    {{ tag }}
+                                </span>
+                            </div>
+                        </div>
+                        <div class="px-6 py-4 border-t border-border/50 bg-secondary/20 flex justify-between items-center">
+                            <span class="text-sm font-medium text-muted-foreground group-hover:text-primary transition-colors">View Details</span>
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted-foreground group-hover:text-primary group-hover:translate-x-1 transition-all"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- Bottom CTA: Order Custom Email -->
+                <div id="order-custom" class="mt-24 mb-12 relative rounded-3xl border border-border/50 bg-secondary/10 p-10 md:p-16 text-center overflow-hidden scroll-mt-24">
+                    <!-- Subtle background gradient for CTA -->
+                    <div class="absolute inset-0 bg-gradient-to-b from-transparent to-primary/5 pointer-events-none"></div>
+                    
+                    <div class="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
+                        <div class="w-16 h-16 rounded-2xl bg-secondary/50 border border-border flex items-center justify-center mb-6 shadow-lg">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="text-primary"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+                        </div>
+                        <h2 class="text-3xl md:text-4xl font-extrabold tracking-tight mb-4">Need something unique?</h2>
+                        <p class="text-lg text-muted-foreground mb-8">
+                            We design and code pixel-perfect, highly responsive custom email templates tailored specifically to your brand, design system, and campaign goals.
+                        </p>
+                        <a href="mailto:jakupekkrsto@gmail.com" class="inline-flex items-center gap-2 px-8 py-4 rounded-full bg-primary text-primary-foreground font-semibold hover:bg-primary/90 transition-all hover:scale-105 shadow-[0_0_40px_rgba(255,255,255,0.2)]">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21.2 8.4c.5.38.8.97.8 1.6v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V10a2 2 0 0 1 .8-1.6l8-6a2 2 0 0 1 2.4 0l8 6Z"/><path d="m22 10-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 10"/></svg>
+                            ORDER CUSTOM EMAIL
+                        </a>
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- Detail View -->
+            <section v-if="view === 'detail' && selectedTemplate" aria-label="Template Details">
+                <div class="mb-6 flex items-center justify-between">
+                    <div>
+                        <button @click="backToList" class="flex items-center text-sm text-muted-foreground hover:text-primary transition-colors mb-2">
+                            <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="mr-1"><path d="m15 18-6-6 6-6"/></svg>
+                            Back to templates
+                        </button>
+                        <h1 class="text-3xl font-bold">{{ selectedTemplate.title }}</h1>
+                        <p class="text-muted-foreground mt-1">{{ selectedTemplate.description }}</p>
+                    </div>
+                </div>
+
+                <!-- Editor / Preview Split -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 h-[75vh] min-h-[600px] relative">
+                    
+                    <!-- GitHub Loading Overlay -->
+                    <div v-if="isLoadingHtml" class="absolute inset-0 z-50 flex flex-col items-center justify-center bg-background/80 backdrop-blur-sm rounded-xl border border-border">
+                        <svg class="animate-spin h-10 w-10 text-primary mb-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <p class="text-lg font-medium animate-pulse">Fetching from GitHub...</p>
+                        <p class="text-sm text-muted-foreground mt-2">kr10o/email-templates</p>
+                    </div>
+
+                    <!-- HTML Code Panel -->
+                    <div class="glass-panel rounded-xl border border-border flex flex-col overflow-hidden">
+                        <div class="bg-secondary/40 border-b border-border px-4 py-3 flex justify-between items-center">
+                            <div class="flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted-foreground"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+                                <span class="font-medium text-sm">HTML Code</span>
+                            </div>
+                            <button @click="copyHtml(selectedTemplate.html)" class="flex items-center gap-2 text-xs bg-primary text-primary-foreground hover:bg-primary/90 px-3 py-1.5 rounded-md font-medium transition-colors">
+                                <svg v-if="!copiedHtml" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                                <svg v-else xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-600"><polyline points="20 6 9 17 4 12"/></svg>
+                                {{ copiedHtml ? 'Copied!' : 'Copy Code' }}
+                            </button>
+                        </div>
+                        <div class="flex-1 overflow-auto bg-[#0d0d12] p-4 relative">
+                            <pre class="text-sm text-zinc-300 code-block whitespace-pre-wrap break-all">{{ selectedTemplate.html || 'Loading code...' }}</pre>
+                        </div>
+                    </div>
+
+                    <!-- Rendered Preview Panel -->
+                    <div class="glass-panel rounded-xl border border-border flex flex-col overflow-hidden relative">
+                        <div class="bg-secondary/40 border-b border-border px-4 py-3 flex justify-between items-center relative z-10">
+                            <div class="flex items-center gap-2">
+                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-muted-foreground"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                                <span class="font-medium text-sm">Live Preview</span>
+                            </div>
+                            <button @click="copyRichText" class="flex items-center gap-2 text-xs border border-border bg-background hover:bg-secondary text-foreground px-3 py-1.5 rounded-md font-medium transition-colors shadow-sm">
+                                <svg v-if="!copiedRichText" xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                                <svg v-else xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-500"><polyline points="20 6 9 17 4 12"/></svg>
+                                {{ copiedRichText ? 'Copied to Clipboard!' : 'Copy to Gmail/Outlook' }}
+                            </button>
+                        </div>
+                        
+                        <!-- Using an iframe prevents the email's inline <style> tags from breaking the app's dark theme -->
+                        <div class="flex-1 relative bg-white rounded-b-xl overflow-hidden flex items-center justify-center">
+                            <span v-if="!currentIframeSrc" class="text-zinc-400 font-medium">Loading preview...</span>
+                            <iframe v-else ref="previewIframe" :src="currentIframeSrc" class="absolute inset-0 w-full h-full border-0" title="Email Preview"></iframe>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+        
+        <!-- Toast Notification (Hidden by default) -->
+        <div v-if="toastMessage" class="fixed bottom-6 right-6 glass-panel border border-border px-6 py-4 rounded-lg shadow-2xl flex items-center gap-3 z-50 animate-in slide-in-from-bottom-5 fade-in duration-300">
+            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="text-green-500"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+            <span class="font-medium text-sm">{{ toastMessage }}</span>
+        </div>
+    </div>
