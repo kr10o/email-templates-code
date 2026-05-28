@@ -1,3 +1,105 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EmailVault - Premium Email Template Repository</title>
+    <meta name="description" content="A curated repository of modern, responsive, copy-and-paste email templates optimized for all major email clients. Browse, preview, and export HTML or Rich Text.">
+    
+    <!-- Vue 3 -->
+    <script src="https://unpkg.com/vue@3/dist/vue.global.prod.js"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        background: '#09090b', // zinc-950
+                        foreground: '#fafafa', // zinc-50
+                        card: '#09090b',
+                        'card-foreground': '#fafafa',
+                        popover: '#09090b',
+                        'popover-foreground': '#fafafa',
+                        primary: '#fafafa',
+                        'primary-foreground': '#18181b', // zinc-900
+                        secondary: '#27272a', // zinc-800
+                        'secondary-foreground': '#fafafa',
+                        muted: '#27272a',
+                        'muted-foreground': '#a1a1aa', // zinc-400
+                        accent: '#27272a',
+                        'accent-foreground': '#fafafa',
+                        destructive: '#7f1d1d', // red-900
+                        'destructive-foreground': '#fafafa',
+                        border: '#27272a',
+                        input: '#27272a',
+                        ring: '#d4d4d8', // zinc-300
+                    },
+                    backgroundImage: {
+                        'glass-gradient': 'linear-gradient(145deg, rgba(39,39,42,0.3) 0%, rgba(24,24,27,0.1) 100%)'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #09090b;
+            color: #fafafa;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        
+        /* Custom scrollbar for webkit */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #09090b; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #27272a; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #3f3f46; 
+        }
+
+        .glass-panel {
+            background: rgba(24, 24, 27, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            box-shadow: 0 4px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        .code-block {
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            tab-size: 2;
+        }
+
+        /* Subtle glow effect */
+        .glow-bg {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            width: 100vw;
+            height: 100vh;
+            transform: translate(-50%, -50%);
+            background: radial-gradient(circle at top center, rgba(255,255,255,0.02) 0%, rgba(0,0,0,0) 60%);
+            pointer-events: none;
+            z-index: -1;
+        }
+        
+        [v-cloak] {
+            display: none;
+        }
+    </style>
+</head>
 <body class="bg-background text-foreground min-h-screen selection:bg-primary selection:text-primary-foreground">
     <div class="glow-bg"></div>
 
@@ -234,3 +336,255 @@
             <span class="font-medium text-sm">{{ toastMessage }}</span>
         </div>
     </div>
+
+    <script>
+        const { createApp, ref, computed, onMounted } = Vue;
+
+        // GitHub Repository API Endpoint for auto-scanning contents
+        const GITHUB_REPO_API = 'https://api.github.com/repos/kr10o/email-templates/contents/';
+
+        const app = createApp({
+            setup() {
+                const templates = ref([]);
+                const searchQuery = ref('');
+                const selectedTemplate = ref(null);
+                const view = ref('grid'); 
+                const previewIframe = ref(null);
+                const currentIframeSrc = ref('');
+                
+                const isLoadingRepo = ref(true);
+                const repoError = ref(null);
+                const isLoadingHtml = ref(false);
+                
+                const copiedHtml = ref(false);
+                const copiedRichText = ref(false);
+                const toastMessage = ref('');
+
+                const activeCategory = ref('All');
+
+                // Dynamically compute categories based on fetched templates
+                const categories = computed(() => {
+                    const cats = new Set(templates.value.map(t => t.category));
+                    return ['All', ...Array.from(cats)].sort();
+                });
+
+                // Intelligent category guesser based on filename
+                const guessCategory = (filename) => {
+                    const lower = filename.toLowerCase();
+                    if (lower.includes('welcome') || lower.includes('onboard')) return 'Onboarding';
+                    if (lower.includes('receipt') || lower.includes('order') || lower.includes('shop') || lower.includes('ecommerce')) return 'E-commerce';
+                    if (lower.includes('news') || lower.includes('digest')) return 'Newsletter';
+                    if (lower.includes('system') || lower.includes('notice') || lower.includes('alert') || lower.includes('notification')) return 'System Notice';
+                    return 'Transactional'; // Default
+                };
+
+                const filterCategory = (cat) => {
+                    activeCategory.value = cat;
+                };
+
+                const filteredTemplates = computed(() => {
+                    return templates.value.filter(t => {
+                        const matchesSearch = t.title.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+                                              t.description.toLowerCase().includes(searchQuery.value.toLowerCase()) ||
+                                              t.tags.some(tag => tag.toLowerCase().includes(searchQuery.value.toLowerCase()));
+                        
+                        const matchesCat = activeCategory.value === 'All' || t.category === activeCategory.value;
+                        
+                        return matchesSearch && matchesCat;
+                    });
+                });
+
+                const fetchTemplatesFromRepo = async () => {
+                    isLoadingRepo.value = true;
+                    repoError.value = null;
+                    try {
+                        const response = await fetch(GITHUB_REPO_API);
+                        if (!response.ok) {
+                            throw new Error(`GitHub API Error: ${response.status} ${response.statusText}`);
+                        }
+                        const data = await response.json();
+                        
+                        // Filter only HTML files
+                        const htmlFiles = data.filter(file => file.type === 'file' && file.name.endsWith('.html'));
+                        
+                        templates.value = htmlFiles.map(file => {
+                            const rawName = file.name.replace('.html', '');
+                            // Convert "google-style-email-notification" -> "Google Style Email Notification"
+                            const title = rawName.split(/[-_]/).map(word => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+                            const category = guessCategory(rawName);
+
+                            return {
+                                id: rawName,
+                                title: title,
+                                description: `Auto-fetched from GitHub repository: ${file.name}`,
+                                category: category,
+                                tags: ['github', category.toLowerCase().replace(' ', '-')],
+                                html: null,
+                                downloadUrl: file.download_url // The raw github user content URL
+                            };
+                        });
+                    } catch (error) {
+                        console.error('Failed to fetch repo contents:', error);
+                        repoError.value = error.message;
+                    } finally {
+                        isLoadingRepo.value = false;
+                    }
+                };
+
+                // Fetch when app mounts
+                onMounted(() => {
+                    fetchTemplatesFromRepo();
+                });
+
+                const scrollToTemplates = () => {
+                    const el = document.getElementById('templates-grid');
+                    if (el) {
+                        el.scrollIntoView({ behavior: 'smooth' });
+                    }
+                };
+
+                const scrollToCustom = () => {
+                    const el = document.getElementById('order-custom');
+                    if (el) {
+                        el.scrollIntoView({ behavior: 'smooth' });
+                    }
+                };
+
+                const selectTemplate = async (template) => {
+                    selectedTemplate.value = template;
+                    view.value = 'detail';
+                    window.scrollTo({ top: 0, behavior: 'smooth' });
+                    
+                    copiedHtml.value = false;
+                    copiedRichText.value = false;
+
+                    // Clean up previous Blob URL to prevent memory leaks
+                    if (currentIframeSrc.value) {
+                        URL.revokeObjectURL(currentIframeSrc.value);
+                        currentIframeSrc.value = '';
+                    }
+
+                    // Fetch HTML from GitHub if it hasn't been cached yet using the direct download URL
+                    if (!template.html && template.downloadUrl) {
+                        isLoadingHtml.value = true;
+                        try {
+                            const response = await fetch(template.downloadUrl);
+                            
+                            if (!response.ok) {
+                                throw new Error(`HTTP error! status: ${response.status}`);
+                            }
+                            
+                            template.html = await response.text();
+                        } catch (error) {
+                            console.error("Failed to fetch template from GitHub:", error);
+                            template.html = `<!-- \n  ERROR: Could not fetch template from GitHub.\n  Error Details: ${error.message}\n-->\n\n<div style="font-family: sans-serif; text-align: center; padding: 40px; color: #ff4444;">\n  <h2>Template Not Found</h2>\n  <p>Failed to load <b>${template.id}.html</b> from GitHub repository.</p>\n</div>`;
+                        } finally {
+                            isLoadingHtml.value = false;
+                        }
+                    }
+
+                    // Create a secure Blob URL for the iframe to bypass server CSP restrictions
+                    if (template.html) {
+                        const blob = new Blob([template.html], { type: 'text/html;charset=utf-8' });
+                        currentIframeSrc.value = URL.createObjectURL(blob);
+                    }
+                };
+
+                const backToList = () => {
+                    if (view.value === 'detail') {
+                        view.value = 'grid';
+                        selectedTemplate.value = null;
+                        copiedHtml.value = false;
+                        copiedRichText.value = false;
+                        
+                        if (currentIframeSrc.value) {
+                            URL.revokeObjectURL(currentIframeSrc.value);
+                            currentIframeSrc.value = '';
+                        }
+                    }
+                };
+
+                const showToast = (msg) => {
+                    toastMessage.value = msg;
+                    setTimeout(() => {
+                        toastMessage.value = '';
+                    }, 3000);
+                };
+
+                // Copy plain HTML Code
+                const copyHtml = (html) => {
+                    const el = document.createElement('textarea');
+                    el.value = html;
+                    document.body.appendChild(el);
+                    el.select();
+                    try {
+                        document.execCommand('copy');
+                        copiedHtml.value = true;
+                        showToast('HTML Code copied to clipboard');
+                        setTimeout(() => copiedHtml.value = false, 2000);
+                    } catch (err) {
+                        console.error('Fallback: Oops, unable to copy', err);
+                    }
+                    document.body.removeChild(el);
+                };
+
+                // Extract rich text strictly from inside the iframe to avoid layout shifts/CSS bleed
+                const copyRichText = () => {
+                    if (!previewIframe.value) return;
+                    
+                    const iframeDoc = previewIframe.value.contentDocument || previewIframe.value.contentWindow.document;
+                    if (!iframeDoc || !iframeDoc.body) return;
+
+                    // Select iframe content
+                    const range = iframeDoc.createRange();
+                    range.selectNodeContents(iframeDoc.body);
+                    const selection = previewIframe.value.contentWindow.getSelection();
+                    selection.removeAllRanges();
+                    selection.addRange(range);
+
+                    // Execute Copy
+                    try {
+                        iframeDoc.execCommand('copy');
+                        copiedRichText.value = true;
+                        showToast('Rich Text copied! Ready to paste into Gmail/Outlook');
+                        setTimeout(() => copiedRichText.value = false, 3000);
+                    } catch (err) {
+                        console.error('Failed to copy rich text:', err);
+                        alert('Could not copy rich text. Please manually select the text inside the preview window and copy.');
+                    }
+
+                    // Cleanup selection
+                    selection.removeAllRanges();
+                };
+
+                return {
+                    templates,
+                    searchQuery,
+                    filteredTemplates,
+                    selectedTemplate,
+                    view,
+                    categories,
+                    activeCategory,
+                    previewIframe,
+                    currentIframeSrc,
+                    isLoadingRepo,
+                    repoError,
+                    isLoadingHtml,
+                    filterCategory,
+                    scrollToTemplates,
+                    scrollToCustom,
+                    selectTemplate,
+                    backToList,
+                    copyHtml,
+                    copyRichText,
+                    copiedHtml,
+                    copiedRichText,
+                    toastMessage
+                };
+            }
+        });
+
+        app.mount('#app');
+    </script>
+</body>
+</html>
